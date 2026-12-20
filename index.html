@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Disco Ball Goals 2027 | JoyfulLaneCo</title>
+<meta name="description" content="Make your 2027 Disco Ball Goals: type 4 goals, tap to color the disco ball, then print or save. A free companion app from JoyfulLaneCo.">
+<meta name="theme-color" content="#ff4fa3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2233;--pink:#ff4fa3;--purple:#9b5de5;--gold:#ffc93c;--mint:#4cc38a;--coral:#ff8a3d;--blush:#fff0f4;--cream:#fffaf2}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Fredoka,system-ui,sans-serif}
+header{background:var(--blush);padding:18px 16px 14px;text-align:center;border-bottom:3px dashed #ffc2dc}
+h1{font-family:"Luckiest Guy",cursive;font-weight:400;font-size:clamp(30px,8vw,46px);margin:0;color:var(--pink);
+letter-spacing:1px;-webkit-text-stroke:2px var(--ink);text-shadow:3px 3px 0 var(--ink)}
+header p{margin:6px 0 0;font-weight:500}
+main{max-width:1100px;margin:0 auto;padding:14px;display:grid;gap:16px}
+@media(min-width:900px){main{grid-template-columns:420px 1fr;align-items:start}}
+.card{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:16px;box-shadow:5px 5px 0 var(--ink)}
+h2{font-family:"Luckiest Guy",cursive;font-weight:400;font-size:24px;margin:2px 0 10px;color:var(--purple)}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input[type=text],textarea,select{width:100%;font:500 17px Fredoka,sans-serif;padding:10px 12px;border:2.5px solid var(--ink);
+border-radius:12px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:52px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);cursor:pointer}
+.sw.on{outline:4px solid var(--gold);outline-offset:2px;transform:scale(1.08)}
+button{font:700 17px Fredoka,sans-serif;border:3px solid var(--ink);border-radius:999px;padding:11px 18px;cursor:pointer;
+background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.primary{background:var(--pink);color:#fff}
+.gold{background:var(--gold)}
+.stage{text-align:center}
+canvas{width:100%;max-width:560px;height:auto;touch-action:manipulation;border-radius:18px;background:#fff;
+border:3px solid var(--ink)}
+.hint{font-size:15px;margin:8px 0 0;opacity:.85}
+.ribbon-field{border-left:8px solid var(--c);padding-left:10px;margin-top:10px}
+footer{text-align:center;padding:18px 12px 30px;font-size:14px;opacity:.8}
+#printimg{display:none}
+@media print{
+@page{margin:0.4in}
+body{background:#fff}
+header,main,footer{display:none!important}
+#printimg{display:block;width:100%;max-height:100vh;object-fit:contain}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>DISCO BALL GOALS</h1>
+<p>Type your goals, tap the tiles to color your disco ball, then print or save!</p>
+</header>
+<main>
+<section class="card" aria-label="Your goals">
+<h2>1. Your goals</h2>
+<label for="name">Your name</label>
+<input id="name" type="text" maxlength="24" placeholder="e.g. Ava">
+<label for="yearMode">Disco ball title</label>
+<select id="yearMode">
+<option value="2027">2027 • My Year to Shine!</option>
+<option value="undated">This Is My Year to Shine!</option>
+<option value="family">2027 • Our Family's Year to Shine!</option>
+</select>
+<label for="set">Goal prompts</label>
+<select id="set">
+<option value="k2">Pre-K to Grade 2</option>
+<option value="g35">Grades 3 to 5</option>
+<option value="family">Family</option>
+</select>
+<div id="fields"></div>
+<h2 style="margin-top:18px">2. Pick a color</h2>
+<div class="row" id="swatches"></div>
+<p class="hint">Tap any tile or ribbon on the disco ball to color it.</p>
+<div class="row" style="margin-top:12px">
+<button class="gold" id="sparkle">✨ Sparkle it!</button>
+<button id="clear">Clear colors</button>
+</div>
+</section>
+<section class="card stage" aria-label="Your disco ball">
+<h2>3. Your disco ball</h2>
+<canvas id="cv" width="1000" height="1500" aria-label="Disco ball with goal ribbons"></canvas>
+<div class="row" style="justify-content:center;margin-top:14px">
+<button class="primary" id="print">🖨️ Print</button>
+<button id="save">⬇️ Save image</button>
+</div>
+<p class="hint">Tip: on a phone, "Save image" puts it in your downloads or photos.</p>
+</section>
+</main>
+<img id="printimg" alt="">
+<footer>Made with love by <b>JoyfulLaneCo</b> • Free companion to the Disco Ball Goals printable kit</footer>
+<script>
+(function(){
+const INK = '#2b2233';
+const COLORS = ['#ff4fa3','#9b5de5','#ffc93c','#4cc38a','#ff8a3d','#d7b8ff','#dedbe6','#ffffff'];
+const PROMPTS = {
+k2: ['I want to learn...','I want to try...','I can help by...','My big wish...'],
+g35:['This year I will learn...','I want to get better at...','I will help others by...','My biggest wish is...'],
+family:['We want to learn...','We want to try...','We will help by...','Our big wish...']
+};
+const RIB_DEFAULT = ['#ff4fa3','#9b5de5','#ffc93c','#4cc38a'];
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const saved = store.get('dbg2027') || {};
+const state = Object.assign({name:'', mode:'2027', set:'k2', goals:['','','',''], tiles:{}, ribs:RIB_DEFAULT.slice(), color:COLORS[0]}, saved);
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height, CX = 500, CY = 430, R = 330, NLAT = 13, NLON = 16;
+let hits = [];
+function sph(phi, th){ return [CX + R*Math.cos(phi)*Math.sin(th), CY - R*Math.sin(phi)]; }
+function tilePath(i,j){
+const p0=-Math.PI/2+Math.PI*i/NLAT, p1=-Math.PI/2+Math.PI*(i+1)/NLAT;
+const t0=-Math.PI/2+Math.PI*j/NLON, t1=-Math.PI/2+Math.PI*(j+1)/NLON, S=6, pts=[];
+for(let s=0;s<=S;s++) pts.push(sph(p0, t0+(t1-t0)*s/S));
+for(let s=0;s<=S;s++) pts.push(sph(p0+(p1-p0)*s/S, t1));
+for(let s=0;s<=S;s++) pts.push(sph(p1, t1-(t1-t0)*s/S));
+for(let s=0;s<=S;s++) pts.push(sph(p1-(p1-p0)*s/S, t0));
+const p = new Path2D(); p.moveTo(...pts[0]); pts.slice(1).forEach(q=>p.lineTo(...q)); p.closePath(); return p;
+}
+function rr(x,y,w,h,r){const p=new Path2D();p.moveTo(x+r,y);p.arcTo(x+w,y,x+w,y+h,r);p.arcTo(x+w,y+h,x,y+h,r);
+p.arcTo(x,y+h,x,y,r);p.arcTo(x,y,x+w,y,r);p.closePath();return p;}
+function star(x,y,r,fill){const k=r*.28,p=new Path2D();p.moveTo(x,y-r);
+p.bezierCurveTo(x+k*.3,y-k,x+k,y-k*.3,x+r,y);p.bezierCurveTo(x+k,y+k*.3,x+k*.3,y+k,x,y+r);
+p.bezierCurveTo(x-k*.3,y+k,x-k,y+k*.3,x-r,y);p.bezierCurveTo(x-k,y-k*.3,x-k*.3,y-k,x,y-r);p.closePath();
+ctx.fillStyle=fill||'#fff';ctx.fill(p);ctx.lineWidth=5;ctx.strokeStyle=INK;ctx.lineJoin='round';ctx.stroke(p);}
+function bubble(t,x,y,size,fill,maxw){
+ctx.font = size+'px "Luckiest Guy"'; let w = ctx.measureText(t).width;
+if(maxw && w>maxw){ size = size*maxw/w; ctx.font = size+'px "Luckiest Guy"'; }
+ctx.textAlign='center'; ctx.lineJoin='round'; ctx.lineWidth=size*.17; ctx.strokeStyle=INK;
+ctx.strokeText(t,x+size*.05,y+size*.06); ctx.fillStyle=INK; ctx.fillText(t,x+size*.05,y+size*.06);
+ctx.strokeText(t,x,y); ctx.fillStyle=fill; ctx.fillText(t,x,y);
+}
+function wrap(text, maxw, font){
+ctx.font=font; const words=text.split(/\s+/).filter(Boolean), lines=[]; let cur='';
+words.forEach(w=>{const t=cur?cur+' '+w:w; if(ctx.measureText(t).width>maxw && cur){lines.push(cur);cur=w}else cur=t;});
+if(cur) lines.push(cur); return lines;
+}
+function draw(){
+hits = [];
+ctx.clearRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+// ribbons (drawn first, hang behind the ball)
+const rw=190, gap=22, x0=(W-(4*rw+3*gap))/2, top=CY+R-90, rh=H-top-40, notch=rw*.42;
+const prompts = PROMPTS[state.set];
+for(let k=0;k<4;k++){
+const x=x0+k*(rw+gap), ang=(k-1.5)*0.05;
+ctx.save(); ctx.translate(x+rw/2, top); ctx.rotate(ang); ctx.translate(-(x+rw/2), -top);
+const p=new Path2D(); p.moveTo(x,top); p.lineTo(x+rw,top); p.lineTo(x+rw,top+rh); p.lineTo(x+rw/2,top+rh-notch);
+p.lineTo(x,top+rh); p.closePath();
+ctx.fillStyle=state.ribs[k]; ctx.fill(p); ctx.lineWidth=6; ctx.strokeStyle=INK; ctx.lineJoin='round'; ctx.stroke(p);
+const m=16, pbot=top+rh-notch-70, panel=rr(x+m, top+110, rw-2*m, pbot-top-110, 16);
+ctx.fillStyle='#fff'; ctx.fill(panel); ctx.lineWidth=3.5; ctx.stroke(panel);
+ctx.fillStyle=INK; ctx.textAlign='center';
+let y=top+150;
+wrap(prompts[k], rw-2*m-16, '700 25px Fredoka').forEach(l=>{ctx.fillText(l,x+rw/2,y); y+=30;});
+const goal = state.goals[k] || '';
+ctx.fillStyle='#6a3fb0';
+let fs=34, lines=wrap(goal, rw-2*m-18, '500 '+fs+'px Fredoka');
+while(lines.length*fs*1.2 > (pbot-y-30) && fs>14){fs-=2; lines=wrap(goal, rw-2*m-18, '500 '+fs+'px Fredoka');}
+y+=14; lines.forEach(l=>{ctx.fillText(l,x+rw/2,y+fs); y+=fs*1.2;});
+star(x+rw/2, (pbot+top+rh-notch)/2, 28, '#ffc93c');
+ctx.restore();
+// hit area (approx, unrotated)
+hits.push({type:'rib', k, path:p});
+}
+// hanger
+ctx.lineWidth=8; ctx.strokeStyle=INK;
+ctx.beginPath(); ctx.arc(CX, CY-R-40, 24, 0, Math.PI*2); ctx.stroke();
+const cap=rr(CX-40, CY-R-24, 80, 36, 10); ctx.fillStyle='#dedbe6'; ctx.fill(cap); ctx.stroke(cap);
+// ball
+ctx.save(); const circ=new Path2D(); circ.arc(CX,CY,R,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(circ); ctx.clip(circ);
+for(let i=0;i<NLAT;i++) for(let j=0;j<NLON;j++){
+const p=tilePath(i,j), key=i+'_'+j;
+if(state.tiles[key]){ctx.fillStyle=state.tiles[key]; ctx.fill(p);}
+ctx.lineWidth=2.4; ctx.strokeStyle=INK; ctx.stroke(p);
+hits.push({type:'tile', key, path:p});
+}
+ctx.restore();
+ctx.lineWidth=8; ctx.strokeStyle=INK; ctx.stroke(circ);
+[[-2.3,.78,.13],[-.6,.82,.09],[2.5,.74,.08],[.75,.8,.11]].forEach(([a,d,s])=>star(CX+R*d*Math.cos(a),CY+R*d*Math.sin(a),R*s));
+// label
+const lw=R*1.42, lh=R*.86, lx=CX-lw/2, ly=CY-lh/2-R*.02, lab=rr(lx,ly,lw,lh,R*.12);
+ctx.fillStyle='#fff'; ctx.fill(lab); ctx.lineWidth=8; ctx.stroke(lab);
+const L = state.mode==='undated' ? ['THIS IS','MY YEAR TO','SHINE!'] :
+state.mode==='family' ? ['2027',"OUR FAMILY'S YEAR TO",'SHINE!'] : ['2027','MY YEAR TO','SHINE!'];
+let y=ly+lh*.37; bubble(L[0],CX,y,R*.36,'#ff4fa3',lw*.86);
+y+=R*.21; bubble(L[1],CX,y,R*.15,'#9b5de5',lw*.86);
+y+=R*.29; bubble(L[2],CX,y,R*.29,'#ffc93c',lw*.86);
+// name
+if(state.name){ ctx.font='700 40px Fredoka'; ctx.fillStyle=INK; ctx.textAlign='center';
+ctx.fillText(state.name + "'s goals", CX, 52); }
+}
+function save(){ store.set('dbg2027', state); }
+// UI
+const $ = id=>document.getElementById(id);
+const sw = $('swatches');
+COLORS.forEach(c=>{const b=document.createElement('button'); b.className='sw'+(c===state.color?' on':''); b.style.background=c;
+b.setAttribute('aria-label','color '+c); b.onclick=()=>{state.color=c;[...sw.children].forEach(x=>x.classList.remove('on'));
+b.classList.add('on'); save();}; sw.appendChild(b);});
+function buildFields(){
+const f=$('fields'); f.innerHTML='';
+PROMPTS[state.set].forEach((p,k)=>{
+const d=document.createElement('div'); d.className='ribbon-field'; d.style.setProperty('--c', state.ribs[k]);
+d.innerHTML='<label for="g'+k+'">'+p+'</label><textarea id="g'+k+'" maxlength="80" rows="2"></textarea>';
+f.appendChild(d); const t=d.querySelector('textarea'); t.value=state.goals[k]||'';
+t.oninput=()=>{state.goals[k]=t.value; save(); draw();};
+});
+}
+$('name').value=state.name; $('yearMode').value=state.mode; $('set').value=state.set;
+$('name').oninput=e=>{state.name=e.target.value; save(); draw();};
+$('yearMode').onchange=e=>{state.mode=e.target.value; if(state.mode==='family'){state.set='family';$('set').value='family';buildFields();} save(); draw();};
+$('set').onchange=e=>{state.set=e.target.value; buildFields(); save(); draw();};
+$('sparkle').onclick=()=>{for(let i=0;i<NLAT;i++)for(let j=0;j<NLON;j++)
+state.tiles[i+'_'+j]=COLORS[Math.floor(Math.random()*7)]; save(); draw();};
+$('clear').onclick=()=>{state.tiles={}; state.ribs=RIB_DEFAULT.slice(); buildFields(); save(); draw();};
+cv.addEventListener('pointerdown', e=>{
+const b=cv.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width, y=(e.clientY-b.top)*H/b.height;
+for(let i=hits.length-1;i>=0;i--){ const h=hits[i];
+if(ctx.isPointInPath(h.path,x,y)){
+if(h.type==='tile'){ const d=Math.hypot(x-CX,y-CY); if(d>R) continue;
+const lw=R*1.42, lh=R*.86; if(Math.abs(x-CX)<lw/2 && Math.abs(y-(CY-R*.02))<lh/2) return; state.tiles[h.key]=state.color; }
+else { state.ribs[h.k]=state.color; buildFields(); }
+save(); draw(); return; } }
+});
+$('save').onclick=()=>{ const a=document.createElement('a'); a.download='my-disco-ball-goals.png';
+a.href=cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); };
+$('print').onclick=()=>{ const img=$('printimg'); img.onload=()=>setTimeout(()=>window.print(),150);
+img.src=cv.toDataURL('image/png'); };
+buildFields();
+const go=()=>draw();
+if(document.fonts && document.fonts.load){
+Promise.all([document.fonts.load('40px "Luckiest Guy"'),document.fonts.load('700 25px Fredoka'),
+document.fonts.load('500 25px Fredoka')]).then(go, go);
+} else go();
+draw();
+})();
+</script>
+</body>
+</html>
