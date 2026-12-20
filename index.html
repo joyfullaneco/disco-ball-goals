@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ff4fa3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#2b2233;--pink:#ff4fa3;--purple:#9b5de5;--gold:#ffc93c;--mint:#4cc38a;--coral:#ff8a3d;--blush:#fff0f4;--cream:#fffaf2}
 *{box-sizing:border-box}
@@ -41,10 +41,10 @@ border:3px solid var(--ink)}
 footer{text-align:center;padding:18px 12px 30px;font-size:14px;opacity:.8}
 #printimg{display:none}
 @media print{
-@page{margin:0.4in}
-body{background:#fff}
+@page{size:auto;margin:0}
+html,body{background:#fff;margin:0;padding:0;height:100%;overflow:hidden}
 header,main,footer{display:none!important}
-#printimg{display:block;width:100%;max-height:100vh;object-fit:contain}
+#printimg{display:block;height:92vh;width:auto;max-width:92vw;margin:4vh auto 0;object-fit:contain;page-break-before:avoid;page-break-after:avoid;break-inside:avoid}
 }
 </style>
 </head>
@@ -106,7 +106,7 @@ set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const saved = store.get('dbg2027') || {};
 const state = Object.assign({name:'', mode:'2027', set:'k2', goals:['','','',''], tiles:{}, ribs:RIB_DEFAULT.slice(), color:COLORS[0]}, saved);
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-const W = cv.width, H = cv.height, CX = 500, CY = 430, R = 330, NLAT = 13, NLON = 16;
+const W = cv.width, H = cv.height, CX = 500, CY = 478, R = 322, NLAT = 13, NLON = 16;
 let hits = [];
 function sph(phi, th){ return [CX + R*Math.cos(phi)*Math.sin(th), CY - R*Math.sin(phi)]; }
 function tilePath(i,j){
@@ -136,11 +136,23 @@ ctx.font=font; const words=text.split(/\s+/).filter(Boolean), lines=[]; let cur=
 words.forEach(w=>{const t=cur?cur+' '+w:w; if(ctx.measureText(t).width>maxw && cur){lines.push(cur);cur=w}else cur=t;});
 if(cur) lines.push(cur); return lines;
 }
+function hyph(text,maxw,font){ctx.font=font; const out=[];
+text.split(/\s+/).filter(Boolean).forEach(w=>{ if(ctx.measureText(w).width<=maxw){out.push(w);return;}
+let cur=''; for(const ch of w){ if(ctx.measureText(cur+ch+'-').width>maxw && cur){out.push(cur+'-'); cur=ch;} else cur+=ch; } if(cur) out.push(cur); });
+return wrap(out.join(' '),maxw,font);}
+function fit(text,maxw,maxh,start,min,weight){
+const tryFit=(fs,brk)=>{const f=weight+' '+fs+'px Fredoka'; const lines=brk?hyph(text,maxw,f):wrap(text,maxw,f); ctx.font=f;
+return {ok:lines.every(l=>ctx.measureText(l).width<=maxw)&&lines.length*fs*1.18<=maxh, lines};};
+const soft=Math.min(start,Math.max(min,30));
+for(let fs=start;fs>=soft;fs--){const r=tryFit(fs,false); if(r.ok) return {fs,lines:r.lines};}
+for(let fs=Math.min(start,40);fs>=min;fs--){const r=tryFit(fs,true); if(r.ok) return {fs,lines:r.lines};}
+return {fs:min,lines:hyph(text,maxw,weight+' '+min+'px Fredoka')};
+}
 function draw(){
 hits = [];
 ctx.clearRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
 // ribbons (drawn first, hang behind the ball)
-const rw=190, gap=22, x0=(W-(4*rw+3*gap))/2, top=CY+R-90, rh=H-top-40, notch=rw*.42;
+const rw=206, gap=12, x0=(W-(4*rw+3*gap))/2, top=CY+R-90, rh=H-top-40, notch=rw*.42;
 const prompts = PROMPTS[state.set];
 for(let k=0;k<4;k++){
 const x=x0+k*(rw+gap), ang=(k-1.5)*0.05;
@@ -151,13 +163,17 @@ ctx.fillStyle=state.ribs[k]; ctx.fill(p); ctx.lineWidth=6; ctx.strokeStyle=INK; 
 const m=16, pbot=top+rh-notch-70, panel=rr(x+m, top+110, rw-2*m, pbot-top-110, 16);
 ctx.fillStyle='#fff'; ctx.fill(panel); ctx.lineWidth=3.5; ctx.stroke(panel);
 ctx.fillStyle=INK; ctx.textAlign='center';
-let y=top+150;
-wrap(prompts[k], rw-2*m-16, '700 25px Fredoka').forEach(l=>{ctx.fillText(l,x+rw/2,y); y+=30;});
-const goal = state.goals[k] || '';
-ctx.fillStyle='#6a3fb0';
-let fs=34, lines=wrap(goal, rw-2*m-18, '500 '+fs+'px Fredoka');
-while(lines.length*fs*1.2 > (pbot-y-30) && fs>14){fs-=2; lines=wrap(goal, rw-2*m-18, '500 '+fs+'px Fredoka');}
-y+=14; lines.forEach(l=>{ctx.fillText(l,x+rw/2,y+fs); y+=fs*1.2;});
+const inner=rw-2*m-22, ptop=top+110, pb=pbot;
+const pf=fit(prompts[k],inner,96,28,16,'700');
+let y=ptop+18+pf.fs; ctx.font='700 '+pf.fs+'px Fredoka';
+pf.lines.forEach(l=>{ctx.fillText(l,x+rw/2,y); y+=pf.fs*1.15;});
+ctx.strokeStyle='#e7dff0'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x+m+14,y-pf.fs*0.45); ctx.lineTo(x+rw-m-14,y-pf.fs*0.45); ctx.stroke();
+const goal=(state.goals[k]||'').trim();
+if(goal){ const areaTop=y, areaH=pb-areaTop-18;
+const gf=fit(goal,inner,areaH,54,14,'600');
+ctx.font='600 '+gf.fs+'px Fredoka'; ctx.fillStyle='#5b2fa8';
+const blockH=gf.lines.length*gf.fs*1.18; let gy=areaTop+(areaH-blockH)/2+gf.fs*0.95;
+gf.lines.forEach(l=>{ctx.fillText(l,x+rw/2,gy); gy+=gf.fs*1.18;}); }
 star(x+rw/2, (pbot+top+rh-notch)/2, 28, '#ffc93c');
 ctx.restore();
 // hit area (approx, unrotated)
@@ -187,8 +203,8 @@ let y=ly+lh*.37; bubble(L[0],CX,y,R*.36,'#ff4fa3',lw*.86);
 y+=R*.21; bubble(L[1],CX,y,R*.15,'#9b5de5',lw*.86);
 y+=R*.29; bubble(L[2],CX,y,R*.29,'#ffc93c',lw*.86);
 // name
-if(state.name){ ctx.font='700 40px Fredoka'; ctx.fillStyle=INK; ctx.textAlign='center';
-ctx.fillText(state.name + "'s goals", CX, 52); }
+if(state.name){ const nf=fit(state.name.trim()+"'s goals",W-120,60,46,20,'700'); ctx.font='700 '+nf.fs+'px Fredoka'; ctx.fillStyle=INK; ctx.textAlign='center';
+ctx.fillText(nf.lines.join(' '), CX, 58); }
 }
 function save(){ store.set('dbg2027', state); }
 // UI
@@ -230,7 +246,7 @@ buildFields();
 const go=()=>draw();
 if(document.fonts && document.fonts.load){
 Promise.all([document.fonts.load('40px "Luckiest Guy"'),document.fonts.load('700 25px Fredoka'),
-document.fonts.load('500 25px Fredoka')]).then(go, go);
+document.fonts.load('500 25px Fredoka'),document.fonts.load('600 25px Fredoka')]).then(go, go);
 } else go();
 draw();
 })();
